@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محلل مواقع العيادات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:Cairo,sans-serif}
+body{margin:0;background:#eef7f8;color:#12333f;padding:18px}
+.box{max-width:850px;margin:auto}
+h1{text-align:center;color:#083b4c}
+.card{background:#fff;border-radius:22px;padding:24px;margin:18px 0;box-shadow:0 10px 30px #0001}
+label{font-weight:800;display:block;margin-top:14px}
+input{width:100%;padding:15px;border:2px solid #dcebee;border-radius:14px;font-size:16px;margin-top:6px}
+button{width:100%;padding:16px;border:0;border-radius:14px;background:#0e7c86;color:#fff;font-size:18px;font-weight:900;margin-top:20px;cursor:pointer}
+.score{font-size:64px;font-weight:900;text-align:center;color:#0e7c86}
+.verdict{text-align:center;font-size:20px;font-weight:800}
+.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #edf3f4}
+.ok{color:#159947;font-weight:900}
+.bad{color:#d93b3b;font-weight:900}
+.warn{color:#e08a00;font-weight:900}
+.msg{background:#e9f9ee;border-radius:16px;padding:18px;white-space:pre-line}
+.hidden{display:none}
+small{color:#68808a}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>🦷 محلل مواقع العيادات</h1>
+
+<div class="card">
+<label>اسم العيادة</label>
+<input id="clinic" placeholder="مثال: عيادة الابتسامة">
+
+<label>المدينة</label>
+<input id="city" placeholder="مثال: أكادير">
+
+<label>رابط الموقع</label>
+<input id="url" placeholder="https://example.com" dir="ltr">
+
+<label>عدد آراء العيادة في Google</label>
+<input id="reviews" type="number" placeholder="مثال: 18">
+
+<label>عدد آراء أقوى منافس</label>
+<input id="competitor" type="number" placeholder="مثال: 240">
+
+<button onclick="analyze()">🔍 حلل الموقع</button>
+<small>بعض المواقع كتمنع التحليل من المتصفح، في هاد الحالة خاص Backend في Termux.</small>
+</div>
+
+<div id="result" class="card hidden">
+<div class="score" id="score">0</div>
+<div class="verdict" id="verdict"></div>
+<div id="checks"></div>
+<h3>💬 رسالة واتساب جاهزة</h3>
+<div class="msg" id="message"></div>
+<button onclick="copyMsg()">نسخ الرسالة</button>
+</div>
+</div>
+
+<script>
+let finalMessage = "";
+
+async function analyze(){
+  const clinic = document.getElementById('clinic').value || 'العيادة';
+  const city = document.getElementById('city').value || '';
+  let url = document.getElementById('url').value.trim();
+  const reviews = Number(document.getElementById('reviews').value || 0);
+  const competitor = Number(document.getElementById('competitor').value || 0);
+
+  if(!url) return alert('دخل رابط الموقع');
+  if(!url.startsWith('http')) url = 'https://' + url;
+
+  document.getElementById('result').classList.remove('hidden');
+  document.getElementById('score').textContent = '...';
+  document.getElementById('verdict').textContent = 'كنحلل الموقع...';
+  document.getElementById('checks').innerHTML = '';
+
+  let html = '';
+  try{
+    const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
+    html = await res.text();
+  }catch(e){
+    html = '';
+  }
+
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const text = (doc.body ? doc.body.innerText : '').toLowerCase();
+  const title = doc.title || '';
+  const h1 = doc.querySelector('h1')?.innerText || '';
+  const description = doc.querySelector('meta[name="description"]')?.content || '';
+  const viewport = !!doc.querySelector('meta[name="viewport"]');
+  const whatsapp = html.includes('wa.me') || html.includes('whatsapp');
+  const phone = html.includes('tel:');
+  const schema = html.includes('LocalBusiness') || html.includes('Dentist');
+  const maps = html.includes('google.com/maps') || html.includes('maps.app.goo.gl');
+  const https = url.startsWith('https://');
+  const cityInTitle = city && (title + h1).toLowerCase().includes(city.toLowerCase());
+  const booking = /حجز|موعد|réserver|rendez-vous|appointment/.test(text);
+  const loaded = html.length > 500;
+
+  const checks = [
+    ['الموقع كيتحل', loaded, 10],
+    ['HTTPS آمن', https, 10],
+    ['متجاوب مع الهاتف', viewport, 15],
+    ['المدينة باينة في العنوان', cityInTitle, 15],
+    ['وصف Google موجود', description.length > 50, 10],
+    ['زر واتساب', whatsapp, 15],
+    ['رقم هاتف قابل للضغط', phone, 10],
+    ['الحجز واضح', booking, 10],
+    ['Google Maps مربوط', maps, 5],
+    ['Schema ديال العيادة', schema, 5]
+  ];
+
+  let score = 0;
+  let problems = [];
+  let rows = '';
+
+  checks.forEach(([name, ok, points])=>{
+    if(ok) score += points;
+    else problems.push(name);
+    rows += `<div class="item"><span>${name}</span><span class="${ok?'ok':'bad'}">${ok?'✅ مزيان':'❌ ناقص'}</span></div>`;
+  });
+
+  if(competitor > reviews){
+    rows += `<div class="item"><span>الآراء مقارنة بالمنافس</span><span class="warn">⚠️ ${reviews} مقابل ${competitor}</span></div>`;
+    problems.unshift(`عندك ${reviews} رأي والمنافس عندو ${competitor}`);
+  }
+
+  score = Math.min(score, 100);
+  document.getElementById('score').textContent = score + '/100';
+  document.getElementById('checks').innerHTML = rows;
+
+  let verdict = '';
+  if(!loaded) verdict = '⚠️ ما قدرناش نقراو الموقع من المتصفح';
+  else if(score < 45) verdict = '🔴 الموقع ضعيف وكيضيع مرضى';
+  else if(score < 75) verdict = '🟠 الموقع موجود ولكن خاصو إصلاح';
+  else verdict = '🟢 الموقع مزيان، ركز على الآراء والحجز';
+
+  document.getElementById('verdict').textContent = verdict;
+
+  const mainProblem = problems[0] || 'تحسين الظهور في Google';
+  finalMessage =
+`سلام، أنا حللت موقع ${clinic} في ${city}.
+لاحظت بلي أكبر مشكل هو: ${mainProblem}.
+هادشي يقدر يخلي المرضى يختارو منافسين آخرين في Google.
+نقدر نصلح ليك الظهور ونزيد زر حجز واضح عبر واتساب.
+بغيتي نصيفط ليك التقرير والمعاينة؟`;
+
+  document.getElementById('message').textContent = finalMessage;
+}
+
+function copyMsg(){
+  navigator.clipboard.writeText(finalMessage);
+  alert('تم نسخ الرسالة ✅');
+}
+</script>
+</body>
+</html>
