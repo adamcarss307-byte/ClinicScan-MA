@@ -85,6 +85,38 @@ td{padding:12px;border-bottom:1px solid #edf3f4}
 <div class="tip" id="moneyPlan" style="margin-top:15px"></div>
 </div>
 
+<div class="card">
+<h2>👛 المحافظ</h2>
+<label>المحفظة اللي غادي تستعمل دابا</label>
+<select id="walletSelect">
+<option>كاش</option><option>البنك</option><option>CIH</option>
+<option>التجارة</option><option>أخرى</option>
+</select>
+<div id="walletBalances"></div>
+</div>
+
+<div class="forms">
+<div class="card">
+<h2>🚧 حد كل صنف</h2>
+<select id="limitCategory">
+<option>الكراء</option><option>الماكلة</option><option>النقل</option>
+<option>الهاتف والإنترنت</option><option>الماء والكهرباء</option>
+<option>الصحة</option><option>الملابس</option>
+<option>التجارة والمشروع</option><option>الترفيه</option><option>أخرى</option>
+</select>
+<input id="categoryLimit" type="number" placeholder="مثال: الماكلة 1500">
+<button onclick="saveCategoryLimit()">حفظ حد الصنف</button>
+<div id="categoryLimitsList" style="margin-top:15px"></div>
+</div>
+
+<div class="card">
+<h2>🗄️ أرشيف الشهور</h2>
+<p>ملي يسالي الشهر، أرشفو وبدا شهر جديد بلا ما تضيع الأرقام القديمة.</p>
+<button onclick="archiveMonth()">أرشف هاد الشهر وبدا جديد</button>
+<div id="archivesList" style="margin-top:15px"></div>
+</div>
+</div>
+
 <div class="forms">
 <div class="card">
 <h2>➕ المدخول</h2>
@@ -231,8 +263,8 @@ td{padding:12px;border-bottom:1px solid #edf3f4}
 </div>
 
 <script>
-let users = JSON.parse(localStorage.getItem("financeUsersV2") || "{}");
-let currentUser = localStorage.getItem("currentFinanceUserV2");
+let users = JSON.parse(localStorage.getItem("financeUsersV3") || "{}");
+let currentUser = localStorage.getItem("currentFinanceUserV3");
 let data = null;
 let reportText = "";
 const money = n => Math.round(n).toLocaleString("fr-FR") + " درهم";
@@ -240,362 +272,415 @@ const money = n => Math.round(n).toLocaleString("fr-FR") + " درهم";
 function emptyData(){
   return {
     items:[], debts:[], bills:[], goal:0, dream:null,
-    alertPhone:"", monthlyLimit:0, dailyLimit:0
+    alertPhone:"", monthlyLimit:0, dailyLimit:0,
+    archives:[], catLimits:{}
   };
 }
-
 function save(){
   if(currentUser && users[currentUser]){
     users[currentUser].data = data;
-    localStorage.setItem("financeUsersV2", JSON.stringify(users));
+    localStorage.setItem("financeUsersV3", JSON.stringify(users));
   }
 }
-
 function register(){
-  const name = document.getElementById("authName").value.trim();
-  const email = document.getElementById("authEmail").value.trim().toLowerCase();
-  const pass = document.getElementById("authPass").value;
-  const msg = document.getElementById("authMsg");
-
-  if(!name || !email || pass.length < 4){
-    msg.textContent = "عمر الاسم والإيميل وكلمة سر من 4 حروف على الأقل";
-    return;
+  const name=document.getElementById("authName").value.trim();
+  const email=document.getElementById("authEmail").value.trim().toLowerCase();
+  const pass=document.getElementById("authPass").value;
+  const msg=document.getElementById("authMsg");
+  if(!name || !email || pass.length<4){
+    msg.textContent="عمر الاسم والإيميل وكلمة سر من 4 حروف على الأقل";return;
   }
-  if(users[email]){
-    msg.textContent = "الحساب موجود، دير دخول";
-    return;
-  }
-
-  const newData = emptyData();
-  users[email] = {
-    name: name,
-    pass: pass,
-    pro: false,
-    data: newData
-  };
-
-  currentUser = email;
-  data = newData;
-  localStorage.setItem("currentFinanceUserV2", email);
-  save();
-  checkAuth();
+  if(users[email]){msg.textContent="الحساب موجود، دير دخول";return;}
+  const newData=emptyData();
+  users[email]={name:name,pass:pass,pro:false,data:newData};
+  currentUser=email;data=newData;
+  localStorage.setItem("currentFinanceUserV3",email);
+  save();checkAuth();
 }
-
 function login(){
-  const email = document.getElementById("authEmail").value.trim().toLowerCase();
-  const pass = document.getElementById("authPass").value;
-  const msg = document.getElementById("authMsg");
-
-  if(!users[email] || users[email].pass !== pass){
-    msg.textContent = "الإيميل أو كلمة السر غلط، أو صايب حساب جديد";
-    return;
+  const email=document.getElementById("authEmail").value.trim().toLowerCase();
+  const pass=document.getElementById("authPass").value;
+  if(!users[email] || users[email].pass!==pass){
+    document.getElementById("authMsg").textContent=
+      "الإيميل أو كلمة السر غلط، أو صايب حساب جديد";return;
   }
-
-  currentUser = email;
-  data = Object.assign(emptyData(), users[email].data || {});
-  localStorage.setItem("currentFinanceUserV2", email);
+  currentUser=email;
+  data=Object.assign(emptyData(),users[email].data||{});
+  localStorage.setItem("currentFinanceUserV3",email);
   checkAuth();
 }
-
 function logout(){
-  localStorage.removeItem("currentFinanceUserV2");
+  localStorage.removeItem("currentFinanceUserV3");
   location.reload();
 }
-
 function checkAuth(){
-  const authBox = document.getElementById("authBox");
+  const authBox=document.getElementById("authBox");
   if(!currentUser || !users[currentUser]){
-    authBox.style.display = "flex";
-    return;
+    authBox.style.display="flex";return;
   }
-  authBox.style.display = "none";
-  data = Object.assign(emptyData(), users[currentUser].data || {});
-  document.getElementById("userName").textContent = users[currentUser].name;
-  document.getElementById("userPlan").textContent = users[currentUser].pro ? "👑 PRO" : "مجاني";
-  document.getElementById("proLock").classList.toggle("hidden", users[currentUser].pro);
-  document.getElementById("proContent").classList.toggle("hidden", !users[currentUser].pro);
-  document.getElementById("goal").value = data.goal || "";
+  authBox.style.display="none";
+  data=Object.assign(emptyData(),users[currentUser].data||{});
+  document.getElementById("userName").textContent=users[currentUser].name;
+  document.getElementById("userPlan").textContent=
+    users[currentUser].pro?"👑 PRO":"مجاني";
+  document.getElementById("proLock").classList.toggle("hidden",users[currentUser].pro);
+  document.getElementById("proContent").classList.toggle("hidden",!users[currentUser].pro);
+  document.getElementById("goal").value=data.goal||"";
   render();
 }
-
 function activatePro(){
-  if(document.getElementById("proCode").value.trim() === "PRO2026"){
-    users[currentUser].pro = true;
-    save();
-    alert("تم تفعيل Pro ✅");
-    checkAuth();
-  } else {
-    alert("كود التفعيل غلط");
-  }
+  if(document.getElementById("proCode").value.trim()==="PRO2026"){
+    users[currentUser].pro=true;save();
+    alert("تم تفعيل Pro ✅");checkAuth();
+  }else alert("كود التفعيل غلط");
 }
-
 function saveLimits(){
-  data.alertPhone = document.getElementById("alertPhone").value.trim();
-  data.monthlyLimit = +document.getElementById("monthlyLimit").value || 0;
-  data.dailyLimit = +document.getElementById("dailyLimit").value || 0;
-  save(); render();
-  alert("تم حفظ حدود المصاريف ✅");
+  data.alertPhone=document.getElementById("alertPhone").value.trim();
+  data.monthlyLimit=+document.getElementById("monthlyLimit").value||0;
+  data.dailyLimit=+document.getElementById("dailyLimit").value||0;
+  save();render();alert("تم حفظ حدود المصاريف ✅");
 }
-
+function currentWallet(){
+  return document.getElementById("walletSelect").value;
+}
+function saveCategoryLimit(){
+  if(!data.catLimits)data.catLimits={};
+  const cat=document.getElementById("limitCategory").value;
+  const limit=+document.getElementById("categoryLimit").value;
+  if(limit<=0)return alert("دخل الحد هو الأول");
+  data.catLimits[cat]=limit;
+  document.getElementById("categoryLimit").value="";
+  save();render();alert("تم حفظ حد "+cat+" ✅");
+}
+function archiveMonth(){
+  if(!data.items.length)return alert("ما كاينة حتى عملية للأرشفة");
+  if(!confirm("غادي تأرشف هاد الشهر وتبدا شهر جديد. متأكد؟"))return;
+  const sum=t=>data.items.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+  const income=sum("income"),expenses=sum("expense");
+  const savings=sum("saving"),charity=sum("charity");
+  if(!data.archives)data.archives=[];
+  data.archives.unshift({
+    id:Date.now(),
+    month:new Date().toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),
+    income:income,expenses:expenses,savings:savings,charity:charity,
+    remain:income-expenses-savings-charity
+  });
+  data.items=[];
+  save();render();alert("تمت أرشفة الشهر ✅");
+}
 function whatsappAlert(message){
-  if(!data.alertPhone) return;
-  window.open("https://wa.me/" + data.alertPhone + "?text=" + encodeURIComponent(message), "_blank");
+  if(!data.alertPhone)return;
+  window.open("https://wa.me/"+data.alertPhone+
+    "?text="+encodeURIComponent(message),"_blank");
 }
-
-function checkExpenseLimit(amount){
-  const sum = t => data.items.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
-  const income = sum("income"), expenses = sum("expense");
-  const remain = income - expenses - sum("saving") - sum("charity");
-  const today = new Date().toLocaleDateString("fr-FR");
-  const todayExpenses = data.items
-    .filter(x=>x.type==="expense" && x.date===today)
+function checkExpenseLimit(amount,cat){
+  const sum=t=>data.items.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+  const income=sum("income"),expenses=sum("expense");
+  const remain=income-expenses-sum("saving")-sum("charity");
+  const today=new Date().toLocaleDateString("fr-FR");
+  const todayExpenses=data.items
+    .filter(x=>x.type==="expense"&&x.date===today)
     .reduce((s,x)=>s+x.amount,0);
 
-  if(amount > remain){
-    const msg = "⚠️ تنبيه مالي\nبغيتي تصرف " + money(amount) +
-      "\nولكن باقي ليك غير " + money(remain) +
+  if(amount>remain){
+    const msg="⚠️ تنبيه مالي\nبغيتي تصرف "+money(amount)+
+      "\nولكن باقي ليك غير "+money(remain)+
       "\nإلا صرفتي غادي تدخل في الناقص.";
-    alert(msg); whatsappAlert(msg);
+    alert(msg);whatsappAlert(msg);
     return confirm("واش متأكد بغيتي تدخل في الناقص؟");
   }
-  if(data.monthlyLimit && expenses + amount > data.monthlyLimit){
-    const msg = "⚠️ فتي حد المصروف الشهري\nالحد: " + money(data.monthlyLimit) +
-      "\nالمصاريف غادي تولي: " + money(expenses+amount);
-    alert(msg); whatsappAlert(msg);
+  if(data.monthlyLimit&&expenses+amount>data.monthlyLimit){
+    const msg="⚠️ فتي حد المصروف الشهري\nالحد: "+
+      money(data.monthlyLimit)+"\nالمصاريف غادي تولي: "+
+      money(expenses+amount);
+    alert(msg);whatsappAlert(msg);
     return confirm("واش متأكد بغيتي تفوت الحد الشهري؟");
   }
-  if(data.dailyLimit && todayExpenses + amount > data.dailyLimit){
-    const msg = "⚠️ فتي حد المصروف اليومي\nالحد: " + money(data.dailyLimit) +
-      "\nمصروف اليوم غادي يولي: " + money(todayExpenses+amount);
-    alert(msg); whatsappAlert(msg);
+  if(data.dailyLimit&&todayExpenses+amount>data.dailyLimit){
+    const msg="⚠️ فتي حد المصروف اليومي\nالحد: "+
+      money(data.dailyLimit)+"\nمصروف اليوم غادي يولي: "+
+      money(todayExpenses+amount);
+    alert(msg);whatsappAlert(msg);
     return confirm("واش متأكد بغيتي تفوت حد اليوم؟");
   }
-  if(data.monthlyLimit && expenses + amount >= data.monthlyLimit * 0.8){
+  if(data.catLimits&&data.catLimits[cat]){
+    const catSpent=data.items
+      .filter(x=>x.type==="expense"&&x.cat===cat)
+      .reduce((s,x)=>s+x.amount,0);
+    if(catSpent+amount>data.catLimits[cat]){
+      const msg="⚠️ فتي حد "+cat+"\nالحد: "+
+        money(data.catLimits[cat])+"\nغادي تولي: "+
+        money(catSpent+amount);
+      alert(msg);whatsappAlert(msg);
+      return confirm("واش متأكد بغيتي تفوت حد "+cat+"؟");
+    }
+  }
+  if(data.monthlyLimit&&expenses+amount>=data.monthlyLimit*.8){
     alert("🟠 وصلتي لـ80% من حد المصروف الشهري");
   }
   return true;
 }
-
 function addIncome(cat,input){
-  const amount = +input.value;
-  if(amount <= 0) return alert("دخل المبلغ هو الأول");
+  const amount=+input.value;
+  if(amount<=0)return alert("دخل المبلغ هو الأول");
   data.items.unshift({
-    id:Date.now(), type:"income", amount:amount, cat:cat, note:"",
+    id:Date.now(),type:"income",amount:amount,cat:cat,note:"",
+    wallet:currentWallet(),
     date:new Date().toLocaleDateString("fr-FR")
   });
-  input.value = "";
-  document.getElementById("otherIncomeNote").value = "";
-  save(); render();
-  alert("تم حفظ المدخول ✅");
+  input.value="";
+  document.getElementById("otherIncomeNote").value="";
+  save();render();alert("تم حفظ المدخول ✅");
 }
-
 function addSeparate(type){
   let amount,cat,note;
   if(type==="expense"){
-    amount = +document.getElementById("expenseAmount").value;
-    cat = document.getElementById("category").value;
-    note = document.getElementById("expenseNote").value;
+    amount=+document.getElementById("expenseAmount").value;
+    cat=document.getElementById("category").value;
+    note=document.getElementById("expenseNote").value;
   }
   if(type==="saving"){
-    amount = +document.getElementById("savingAmount").value;
-    cat = "الادخار";
-    note = document.getElementById("savingNote").value;
+    amount=+document.getElementById("savingAmount").value;
+    cat="الادخار";
+    note=document.getElementById("savingNote").value;
   }
   if(type==="charity"){
-    amount = +document.getElementById("charityAmount").value;
-    cat = "الصدقة 🤲";
-    note = document.getElementById("charityNote").value;
+    amount=+document.getElementById("charityAmount").value;
+    cat="الصدقة 🤲";
+    note=document.getElementById("charityNote").value;
   }
-  if(amount <= 0) return alert("دخل المبلغ هو الأول");
-  if(type==="expense" && !checkExpenseLimit(amount)) return;
-
+  if(amount<=0)return alert("دخل المبلغ هو الأول");
+  if(type==="expense"&&!checkExpenseLimit(amount,cat))return;
   data.items.unshift({
-    id:Date.now(), type:type, amount:amount, cat:cat, note:note,
+    id:Date.now(),type:type,amount:amount,cat:cat,note:note,
+    wallet:currentWallet(),
     date:new Date().toLocaleDateString("fr-FR")
   });
-
-  ["expenseAmount","expenseNote","savingAmount","savingNote","charityAmount","charityNote"]
-    .forEach(id=>document.getElementById(id).value="");
-
-  save(); render();
-  alert("تم الحفظ ✅");
+  ["expenseAmount","expenseNote","savingAmount","savingNote",
+   "charityAmount","charityNote"]
+   .forEach(id=>document.getElementById(id).value="");
+  save();render();alert("تم الحفظ ✅");
 }
-
 function saveGoal(){
-  data.goal = +document.getElementById("goal").value || 0;
-  save(); render();
+  data.goal=+document.getElementById("goal").value||0;
+  save();render();
 }
-
 function saveDream(){
-  const name = document.getElementById("dreamName").value;
-  const amount = +document.getElementById("dreamAmount").value;
-  const months = +document.getElementById("dreamMonths").value;
-  const saved = +document.getElementById("dreamSaved").value || 0;
-  if(!name || amount<=0 || months<=0) return alert("عمر معلومات الهدف");
-  data.dream = {name:name, amount:amount, months:months, saved:saved};
-  save(); render();
+  const name=document.getElementById("dreamName").value;
+  const amount=+document.getElementById("dreamAmount").value;
+  const months=+document.getElementById("dreamMonths").value;
+  const saved=+document.getElementById("dreamSaved").value||0;
+  if(!name||amount<=0||months<=0)return alert("عمر معلومات الهدف");
+  data.dream={name:name,amount:amount,months:months,saved:saved};
+  save();render();
 }
-
 function addToDream(){
-  if(!data.dream) return alert("صايب الهدف هو الأول");
-  const amount = +document.getElementById("dreamAdd").value;
-  if(amount<=0) return alert("دخل مبلغ صحيح");
-  data.dream.saved += amount;
-  document.getElementById("dreamAdd").value = "";
+  if(!data.dream)return alert("صايب الهدف هو الأول");
+  const amount=+document.getElementById("dreamAdd").value;
+  if(amount<=0)return alert("دخل مبلغ صحيح");
+  data.dream.saved+=amount;
+  document.getElementById("dreamAdd").value="";
   data.items.unshift({
-    id:Date.now(), type:"saving", amount:amount,
-    cat:"هدف: " + data.dream.name, note:"تجميع للهدف",
+    id:Date.now(),type:"saving",amount:amount,
+    cat:"هدف: "+data.dream.name,note:"تجميع للهدف",
+    wallet:currentWallet(),
     date:new Date().toLocaleDateString("fr-FR")
   });
-  save(); render();
+  save();render();
 }
-
 function addDebt(){
-  const name = document.getElementById("debtName").value;
-  const amount = +document.getElementById("debtAmount").value;
-  if(!name || amount<=0) return alert("عمر معلومات الدين");
+  const name=document.getElementById("debtName").value;
+  const amount=+document.getElementById("debtAmount").value;
+  if(!name||amount<=0)return alert("عمر معلومات الدين");
   data.debts.unshift({
-    id:Date.now(),
-    type:document.getElementById("debtType").value,
-    name:name, amount:amount, paid:0,
+    id:Date.now(),type:document.getElementById("debtType").value,
+    name:name,amount:amount,paid:0,
     date:document.getElementById("debtDate").value
   });
   document.getElementById("debtName").value="";
   document.getElementById("debtAmount").value="";
   document.getElementById("debtDate").value="";
-  save(); render();
+  save();render();
 }
-
 function payDebt(id){
-  const d = data.debts.find(x=>x.id===id);
-  const amount = +prompt("شحال تخلص؟");
+  const d=data.debts.find(x=>x.id===id);
+  const amount=+prompt("شحال تخلص؟");
   if(amount>0){
-    d.paid = Math.min(d.amount, d.paid + amount);
+    d.paid=Math.min(d.amount,d.paid+amount);
     if(d.type==="mine"){
       data.items.unshift({
-        id:Date.now(), type:"expense", amount:amount,
-        cat:"تسديد دين", note:d.name,
+        id:Date.now(),type:"expense",amount:amount,
+        cat:"تسديد دين",note:d.name,wallet:currentWallet(),
         date:new Date().toLocaleDateString("fr-FR")
       });
     }
-    save(); render();
+    save();render();
   }
 }
-
 function addBill(){
-  const name = document.getElementById("billName").value;
-  const amount = +document.getElementById("billAmount").value;
-  if(!name || amount<=0) return alert("عمر معلومات الفاتورة");
+  const name=document.getElementById("billName").value;
+  const amount=+document.getElementById("billAmount").value;
+  if(!name||amount<=0)return alert("عمر معلومات الفاتورة");
   data.bills.unshift({
-    id:Date.now(), name:name, amount:amount,
-    date:document.getElementById("billDate").value, paid:false
+    id:Date.now(),name:name,amount:amount,
+    date:document.getElementById("billDate").value,paid:false
   });
   document.getElementById("billName").value="";
   document.getElementById("billAmount").value="";
   document.getElementById("billDate").value="";
-  save(); render();
+  save();render();
 }
-
 function payBill(id){
-  const b = data.bills.find(x=>x.id===id);
-  if(!b || b.paid) return;
-  b.paid = true;
+  const b=data.bills.find(x=>x.id===id);
+  if(!b||b.paid)return;
+  b.paid=true;
   data.items.unshift({
-    id:Date.now(), type:"expense", amount:b.amount,
-    cat:"فاتورة", note:b.name,
+    id:Date.now(),type:"expense",amount:b.amount,
+    cat:"فاتورة",note:b.name,wallet:currentWallet(),
     date:new Date().toLocaleDateString("fr-FR")
   });
-  save(); render();
+  save();render();
 }
-
 function removeItem(type,id){
-  if(type==="item") data.items = data.items.filter(x=>x.id!==id);
-  if(type==="debt") data.debts = data.debts.filter(x=>x.id!==id);
-  if(type==="bill") data.bills = data.bills.filter(x=>x.id!==id);
-  save(); render();
+  if(type==="item")data.items=data.items.filter(x=>x.id!==id);
+  if(type==="debt")data.debts=data.debts.filter(x=>x.id!==id);
+  if(type==="bill")data.bills=data.bills.filter(x=>x.id!==id);
+  save();render();
 }
-
 function makeProjectPlan(){
-  const budget = +document.getElementById("projectBudget").value || 0;
-  const skill = document.getElementById("projectSkill").value || "مهارة بسيطة";
-  const time = +document.getElementById("projectTime").value || 1;
-  const city = document.getElementById("projectCity").value || "مدينتك";
-  const idea = budget < 300 ? "بيع خدمة بلا رأس مال للمحلات والعيادات" :
-    budget < 1500 ? "بيع منتج صغير محلي أو خدمة بالهاتف" :
+  const budget=+document.getElementById("projectBudget").value||0;
+  const skill=document.getElementById("projectSkill").value||"مهارة بسيطة";
+  const time=+document.getElementById("projectTime").value||1;
+  const city=document.getElementById("projectCity").value||"مدينتك";
+  const idea=budget<300?"بيع خدمة بلا رأس مال للمحلات والعيادات":
+    budget<1500?"بيع منتج صغير محلي أو خدمة بالهاتف":
     "مشروع صغير بمنتج تجريبي وإعلانات محلية";
-
-  document.getElementById("projectPlan").innerHTML =
-    "<b>الفكرة:</b> " + idea + "<br>" +
-    "المهارة: " + skill + " | المدينة: " + city + " | الوقت: " + time + " ساعة/نهار<br><br>" +
-    "<b>الأسبوع 1:</b> اختار زبون ومشكل واحد<br>" +
-    "<b>الأسبوع 2:</b> صايب مثال أو عرض تجريبي<br>" +
-    "<b>الأسبوع 3:</b> تواصل مع 20 زبون<br>" +
-    "<b>الأسبوع 4:</b> أول بيع وتحسين العرض<br><br>" +
-    "<b>مهمة اليوم:</b> كتب 10 زبناء في " + city + " وصيفط ليهم رسالة قصيرة.";
+  document.getElementById("projectPlan").innerHTML=
+    "<b>الفكرة:</b> "+idea+"<br>"+
+    "المهارة: "+skill+" | المدينة: "+city+
+    " | الوقت: "+time+" ساعة/نهار<br><br>"+
+    "<b>الأسبوع 1:</b> اختار زبون ومشكل واحد<br>"+
+    "<b>الأسبوع 2:</b> صايب مثال أو عرض تجريبي<br>"+
+    "<b>الأسبوع 3:</b> تواصل مع 20 زبون<br>"+
+    "<b>الأسبوع 4:</b> أول بيع وتحسين العرض<br><br>"+
+    "<b>مهمة اليوم:</b> كتب 10 زبناء في "+city+
+    " وصيفط ليهم رسالة قصيرة.";
 }
-
 function copyReport(){
   navigator.clipboard.writeText(reportText);
   alert("تم نسخ التقرير ✅");
 }
-
 function render(){
-  if(!data) return;
-  const now = new Date();
-  const last = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-  const left = last - now.getDate() + 1;
-  const sum = t => data.items.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
-  const income=sum("income"), expenses=sum("expense"),
-        savings=sum("saving"), charity=sum("charity");
-  const remain = income - expenses - savings - charity;
-  const unpaid = data.bills.filter(x=>!x.paid).reduce((s,x)=>s+x.amount,0);
-  const myDebts = data.debts.filter(x=>x.type==="mine").reduce((s,x)=>s+x.amount-x.paid,0);
-  const owed = data.debts.filter(x=>x.type==="owed").reduce((s,x)=>s+x.amount-x.paid,0);
+  if(!data)return;
+  if(!data.archives)data.archives=[];
+  if(!data.catLimits)data.catLimits={};
 
-  document.getElementById("incomeTotal").textContent = money(income);
-  document.getElementById("expenseTotal").textContent = money(expenses);
-  document.getElementById("savingTotal").textContent = money(savings);
-  document.getElementById("charityTotal").textContent = money(charity);
-  const remEl = document.getElementById("remaining");
-  remEl.textContent = money(remain);
-  remEl.className = remain>=0 ? "green" : "red";
-  document.getElementById("daysLeft").textContent = left;
-  document.getElementById("dailyBudget").textContent = money(Math.max(remain-unpaid,0)/left);
-  document.getElementById("dailyAverage").textContent = money(expenses/now.getDate());
-  document.getElementById("advice").innerHTML =
-    remain<0 ? "🔴 صرفتي أكثر من المدخول." :
-    unpaid>remain ? "🟠 الفواتير اللي ما تخلصاتش أكبر من اللي بقى." :
-    savings===0 ? "🟡 ما زال ما ادخرتي والو هاد الشهر." :
+  const now=new Date();
+  const last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const left=last-now.getDate()+1;
+  const sum=t=>data.items.filter(x=>x.type===t)
+    .reduce((s,x)=>s+x.amount,0);
+  const income=sum("income"),expenses=sum("expense");
+  const savings=sum("saving"),charity=sum("charity");
+  const remain=income-expenses-savings-charity;
+  const unpaid=data.bills.filter(x=>!x.paid)
+    .reduce((s,x)=>s+x.amount,0);
+  const myDebts=data.debts.filter(x=>x.type==="mine")
+    .reduce((s,x)=>s+x.amount-x.paid,0);
+  const owed=data.debts.filter(x=>x.type==="owed")
+    .reduce((s,x)=>s+x.amount-x.paid,0);
+
+  document.getElementById("incomeTotal").textContent=money(income);
+  document.getElementById("expenseTotal").textContent=money(expenses);
+  document.getElementById("savingTotal").textContent=money(savings);
+  document.getElementById("charityTotal").textContent=money(charity);
+  const remEl=document.getElementById("remaining");
+  remEl.textContent=money(remain);
+  remEl.className=remain>=0?"green":"red";
+  document.getElementById("daysLeft").textContent=left;
+  document.getElementById("dailyBudget").textContent=
+    money(Math.max(remain-unpaid,0)/left);
+  document.getElementById("dailyAverage").textContent=
+    money(expenses/now.getDate());
+  document.getElementById("advice").innerHTML=
+    remain<0?"🔴 صرفتي أكثر من المدخول.":
+    unpaid>remain?"🟠 الفواتير اللي ما تخلصاتش أكبر من اللي بقى.":
+    savings===0?"🟡 ما زال ما ادخرتي والو هاد الشهر.":
     "🟢 وضعيتك مزيانة، راقب مصروف النهار.";
 
-  document.getElementById("alertPhone").value = data.alertPhone || "";
-  document.getElementById("monthlyLimit").value = data.monthlyLimit || "";
-  document.getElementById("dailyLimit").value = data.dailyLimit || "";
-  document.getElementById("moneyPlan").innerHTML = income ?
-    "<b>طريقة تقسيم مدخولك:</b><br>" +
-    "🏠 الضروريات 50%: <b>" + money(income*.5) + "</b><br>" +
-    "🛍️ الرغبات 20%: <b>" + money(income*.2) + "</b><br>" +
-    "🟡 الادخار والهدف 20%: <b>" + money(income*.2) + "</b><br>" +
-    "🤲 الصدقة 5%: <b>" + money(income*.05) + "</b><br>" +
-    "🛡️ الطوارئ والديون 5%: <b>" + money(income*.05) + "</b><br>" +
+  document.getElementById("alertPhone").value=data.alertPhone||"";
+  document.getElementById("monthlyLimit").value=data.monthlyLimit||"";
+  document.getElementById("dailyLimit").value=data.dailyLimit||"";
+  document.getElementById("moneyPlan").innerHTML=income?
+    "<b>طريقة تقسيم مدخولك:</b><br>"+
+    "🏠 الضروريات 50%: <b>"+money(income*.5)+"</b><br>"+
+    "🛍️ الرغبات 20%: <b>"+money(income*.2)+"</b><br>"+
+    "🟡 الادخار والهدف 20%: <b>"+money(income*.2)+"</b><br>"+
+    "🤲 الصدقة 5%: <b>"+money(income*.05)+"</b><br>"+
+    "🛡️ الطوارئ والديون 5%: <b>"+money(income*.05)+"</b><br>"+
     "القاعدة: قسم المدخول نهار يدخل، قبل ما تبدا تصرف."
-    : "دخل المدخول هو الأول باش نقسمو ليك الفلوس.";
+    :"دخل المدخول هو الأول باش نقسمو ليك الفلوس.";
 
-  const gp = data.goal ? Math.min(savings/data.goal*100,100) : 0;
-  document.getElementById("goalFill").style.width = gp + "%";
-  document.getElementById("goalText").textContent = data.goal ?
-    "ادخرتي " + money(savings) + " من " + money(data.goal) + " (" + Math.round(gp) + "%)" :
-    "دخل هدف الادخار";
-
-  const cats = {};
-  data.items.filter(x=>x.type==="expense").forEach(x=>{
-    cats[x.cat] = (cats[x.cat]||0) + x.amount;
+  const wallets={};
+  data.items.forEach(x=>{
+    const w=x.wallet||"كاش";
+    if(!wallets[w])wallets[w]=0;
+    wallets[w]+=x.type==="income"?x.amount:-x.amount;
   });
-  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
-  document.getElementById("categories").innerHTML = sorted.map(([n,a]) =>
-    '<div class="row"><span>' + n + '</span><b>' + money(a) + '</b></div>' +
-    '<div class="bar"><div class="fill" style="width:' + (expenses?a/expenses*100:0) + '%"></div></div>'
-  ).join("") || "<p>ما كاين حتى مصروف</p>";
+  document.getElementById("walletBalances").innerHTML=
+    Object.entries(wallets).map(([name,balance])=>
+      '<div class="row"><span>👛 '+name+'</span>'+
+      '<b class="'+(balance>=0?"green":"red")+'">'+
+      money(balance)+"</b></div>"
+    ).join("")||"<p>ما كاينة حتى عملية</p>";
+
+  document.getElementById("categoryLimitsList").innerHTML=
+    Object.entries(data.catLimits).map(([cat,limit])=>{
+      const spent=data.items
+        .filter(x=>x.type==="expense"&&x.cat===cat)
+        .reduce((s,x)=>s+x.amount,0);
+      const percent=Math.min(spent/limit*100,100);
+      const color=percent>=100?"#d93b3b":
+        percent>=80?"#e08a00":"#0e7c86";
+      return '<div class="row"><span>'+cat+"</span><b>"+
+        money(spent)+" / "+money(limit)+"</b></div>"+
+        '<div class="bar"><div class="fill" style="width:'+
+        percent+"%;background:"+color+'"></div></div>';
+    }).join("")||"<p>ما حددتي حتى صنف</p>";
+
+  document.getElementById("archivesList").innerHTML=
+    data.archives.map((a,i)=>{
+      const previous=data.archives[i+1];
+      const diff=previous?a.expenses-previous.expenses:0;
+      return '<div class="tip" style="margin-bottom:10px">'+
+        "<b>📅 "+a.month+"</b><br>"+
+        "المدخول: "+money(a.income)+"<br>"+
+        "المصاريف: "+money(a.expenses)+"<br>"+
+        "الادخار: "+money(a.savings)+"<br>"+
+        "الصدقة: "+money(a.charity)+"<br>"+
+        "اللي بقى: <b>"+money(a.remain)+"</b>"+
+        (previous?"<br>المصاريف مقارنة بالشهر اللي قبل: <b>"+
+          (diff>0?"+":"")+money(diff)+"</b>":"")+
+        "</div>";
+    }).join("")||"<p>ما كاين حتى شهر مؤرشف</p>";
+
+  const gp=data.goal?Math.min(savings/data.goal*100,100):0;
+  document.getElementById("goalFill").style.width=gp+"%";
+  document.getElementById("goalText").textContent=data.goal?
+    "ادخرتي "+money(savings)+" من "+money(data.goal)+
+    " ("+Math.round(gp)+"%)":"دخل هدف الادخار";
+
+  const cats={};
+  data.items.filter(x=>x.type==="expense").forEach(x=>{
+    cats[x.cat]=(cats[x.cat]||0)+x.amount;
+  });
+  const sorted=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  document.getElementById("categories").innerHTML=
+    sorted.map(([n,a])=>
+      '<div class="row"><span>'+n+"</span><b>"+money(a)+"</b></div>"+
+      '<div class="bar"><div class="fill" style="width:'+
+      (expenses?a/expenses*100:0)+'%"></div></div>'
+    ).join("")||"<p>ما كاين حتى مصروف</p>";
 
   if(data.dream){
     const d=data.dream;
@@ -608,83 +693,106 @@ function render(){
     document.getElementById("dreamMonths").value=d.months;
     document.getElementById("dreamSaved").value=d.saved;
     document.getElementById("dreamFill").style.width=percent+"%";
-    document.getElementById("dreamPlan").innerHTML =
-      "<b>🎯 " + d.name + "</b><br>" +
-      "جمعتي " + money(d.saved) + " من " + money(d.amount) + " (" + Math.round(percent) + "%)<br>" +
-      "باقي: <b>" + money(leftAmount) + "</b><br><br>" +
-      "📅 كل شهر: <b>" + money(monthly) + "</b><br>" +
-      "🗓️ كل أسبوع: <b>" + money(monthly/4.33) + "</b><br>" +
-      "☀️ كل نهار: <b>" + money(monthly/30) + "</b><br><br>" +
-      "هاد المبلغ كيمثل " + Math.round(incomePercent) + "% من مدخولك.<br>" +
-      (incomePercent<=15 ? "🟢 الهدف ساهل" :
-       incomePercent<=30 ? "🟠 ممكن مع الانضباط" :
+    document.getElementById("dreamPlan").innerHTML=
+      "<b>🎯 "+d.name+"</b><br>"+
+      "جمعتي "+money(d.saved)+" من "+money(d.amount)+
+      " ("+Math.round(percent)+"%)<br>"+
+      "باقي: <b>"+money(leftAmount)+"</b><br><br>"+
+      "📅 كل شهر: <b>"+money(monthly)+"</b><br>"+
+      "🗓️ كل أسبوع: <b>"+money(monthly/4.33)+"</b><br>"+
+      "☀️ كل نهار: <b>"+money(monthly/30)+"</b><br><br>"+
+      "هاد المبلغ كيمثل "+Math.round(incomePercent)+
+      "% من مدخولك.<br>"+
+      (incomePercent<=15?"🟢 الهدف ساهل":
+       incomePercent<=30?"🟠 ممكن مع الانضباط":
        "🔴 صعيب، زيد في الشهور أو نقص المصاريف");
   }
 
-  document.getElementById("debtList").innerHTML = data.debts.map(d =>
-    '<div class="row"><span>' +
-    (d.type==="mine" ? "🔴 خاصك تخلص" : "🟢 خاصو يخلصك") +
-    ' <b>' + d.name + '</b><br><small>باقي ' + money(d.amount-d.paid) + ' ' + (d.date||"") + '</small></span>' +
-    '<span><button class="small" onclick="payDebt(' + d.id + ')">تسديد</button> ' +
-    '<button class="small danger" onclick="removeItem(\'debt\',' + d.id + ')">حذف</button></span></div>'
-  ).join("") || "<p>ما كاين حتى دين</p>";
+  document.getElementById("debtList").innerHTML=
+    data.debts.map(d=>
+      '<div class="row"><span>'+
+      (d.type==="mine"?"🔴 خاصك تخلص":"🟢 خاصو يخلصك")+
+      " <b>"+d.name+"</b><br><small>باقي "+
+      money(d.amount-d.paid)+" "+(d.date||"")+
+      '</small></span><span>'+
+      '<button class="small" onclick="payDebt('+d.id+')">تسديد</button> '+
+      '<button class="small danger" onclick="removeItem(\'debt\','+
+      d.id+')">حذف</button></span></div>'
+    ).join("")||"<p>ما كاين حتى دين</p>";
 
-  document.getElementById("billList").innerHTML = data.bills.map(b =>
-    '<div class="row"><span>' + (b.paid?"✅":"⏳") + ' <b>' + b.name + '</b>' +
-    '<br><small>' + money(b.amount) + ' ' + (b.date||"") + '</small></span><span>' +
-    (b.paid ? "" : '<button class="small" onclick="payBill(' + b.id + ')">تخلصات</button> ') +
-    '<button class="small danger" onclick="removeItem(\'bill\',' + b.id + ')">حذف</button></span></div>'
-  ).join("") || "<p>ما كاينة حتى فاتورة</p>";
+  document.getElementById("billList").innerHTML=
+    data.bills.map(b=>
+      '<div class="row"><span>'+(b.paid?"✅":"⏳")+
+      " <b>"+b.name+"</b><br><small>"+money(b.amount)+
+      " "+(b.date||"")+'</small></span><span>'+
+      (b.paid?"":'<button class="small" onclick="payBill('+
+        b.id+')">تخلصات</button> ')+
+      '<button class="small danger" onclick="removeItem(\'bill\','+
+      b.id+')">حذف</button></span></div>'
+    ).join("")||"<p>ما كاينة حتى فاتورة</p>";
 
-  const days = {};
+  const days={};
   data.items.forEach(x=>{
-    if(!days[x.date]) days[x.date]={income:0,expense:0,saving:0,charity:0};
-    days[x.date][x.type] += x.amount;
+    if(!days[x.date])
+      days[x.date]={income:0,expense:0,saving:0,charity:0};
+    days[x.date][x.type]+=x.amount;
   });
-
-  document.getElementById("dailyStats").innerHTML =
+  document.getElementById("dailyStats").innerHTML=
     Object.entries(days)
-    .sort((a,b)=>new Date(b[0].split("/").reverse().join("-")) -
-                  new Date(a[0].split("/").reverse().join("-")))
+    .sort((a,b)=>
+      new Date(b[0].split("/").reverse().join("-"))-
+      new Date(a[0].split("/").reverse().join("-")))
     .map(([date,d])=>{
       const result=d.income-d.expense-d.saving-d.charity;
-      return "<tr><td><b>" + date + "</b></td>" +
-        '<td class="green">' + money(d.income) + "</td>" +
-        '<td class="red">' + money(d.expense) + "</td>" +
-        '<td class="gold">' + money(d.saving) + "</td>" +
-        '<td class="green">' + money(d.charity) + "</td>" +
-        '<td class="' + (result>=0?"green":"red") + '"><b>' + money(result) + "</b></td></tr>";
-    }).join("") || '<tr><td colspan="6">ما كاينة حتى عملية</td></tr>';
+      return "<tr><td><b>"+date+"</b></td>"+
+        '<td class="green">'+money(d.income)+"</td>"+
+        '<td class="red">'+money(d.expense)+"</td>"+
+        '<td class="gold">'+money(d.saving)+"</td>"+
+        '<td class="green">'+money(d.charity)+"</td>"+
+        '<td class="'+(result>=0?"green":"red")+
+        '"><b>'+money(result)+"</b></td></tr>";
+    }).join("")||
+    '<tr><td colspan="6">ما كاينة حتى عملية</td></tr>';
 
-  const forecast = remain - (expenses/now.getDate()*left);
-  reportText =
-    "📄 تقرير الشهر\n" +
-    "المدخول: " + money(income) + "\n" +
-    "المصاريف: " + money(expenses) + "\n" +
-    "الادخار: " + money(savings) + "\n" +
-    "الصدقة: " + money(charity) + "\n" +
-    "اللي بقى: " + money(remain) + "\n" +
-    "حد المصروف الشهري: " + (data.monthlyLimit ? money(data.monthlyLimit) : "غير محدد") + "\n" +
-    "فواتير ما تخلصاتش: " + money(unpaid) + "\n" +
-    "ديون خاصك تخلصها: " + money(myDebts) + "\n" +
-    "فلوس عند الناس: " + money(owed) + "\n" +
-    "أكبر مصروف: " + (sorted[0] ? sorted[0][0] + " - " + money(sorted[0][1]) : "لا يوجد") + "\n" +
-    "نسبة الادخار: " + (income ? Math.round(savings/income*100) : 0) + "%\n" +
-    "الهدف: " + (data.dream ? data.dream.name + " - جمعتي " + money(data.dream.saved) + " من " + money(data.dream.amount) : "لا يوجد") + "\n" +
-    "التوقع آخر الشهر: " + money(forecast);
+  const forecast=remain-(expenses/now.getDate()*left);
+  reportText=
+    "📄 تقرير الشهر\n"+
+    "المدخول: "+money(income)+"\n"+
+    "المصاريف: "+money(expenses)+"\n"+
+    "الادخار: "+money(savings)+"\n"+
+    "الصدقة: "+money(charity)+"\n"+
+    "اللي بقى: "+money(remain)+"\n"+
+    "حد المصروف الشهري: "+
+      (data.monthlyLimit?money(data.monthlyLimit):"غير محدد")+"\n"+
+    "فواتير ما تخلصاتش: "+money(unpaid)+"\n"+
+    "ديون خاصك تخلصها: "+money(myDebts)+"\n"+
+    "فلوس عند الناس: "+money(owed)+"\n"+
+    "أكبر مصروف: "+
+      (sorted[0]?sorted[0][0]+" - "+money(sorted[0][1]):"لا يوجد")+"\n"+
+    "نسبة الادخار: "+
+      (income?Math.round(savings/income*100):0)+"%\n"+
+    "الهدف: "+
+      (data.dream?data.dream.name+" - جمعتي "+
+        money(data.dream.saved)+" من "+money(data.dream.amount):
+        "لا يوجد")+"\n"+
+    "التوقع آخر الشهر: "+money(forecast);
+  document.getElementById("report").textContent=reportText;
 
-  document.getElementById("report").textContent = reportText;
-
-  document.getElementById("list").innerHTML =
-    data.items.slice(0,30).map(x =>
-      '<div class="row"><span>' +
-      (x.type==="income" ? "🟢" : x.type==="saving" ? "🟡" : x.type==="charity" ? "🤲" : "🔴") +
-      ' <b>' + x.cat + '</b><br><small>' + (x.note||"") + ' ' + x.date + '</small></span>' +
-      '<span><b>' + (x.type==="income"?"+":"-") + ' ' + money(x.amount) + '</b> ' +
-      '<button class="small danger" onclick="removeItem(\'item\',' + x.id + ')">حذف</button></span></div>'
-    ).join("") || "<p>زيد أول عملية</p>";
+  document.getElementById("list").innerHTML=
+    data.items.slice(0,30).map(x=>
+      '<div class="row"><span>'+
+      (x.type==="income"?"🟢":
+       x.type==="saving"?"🟡":
+       x.type==="charity"?"🤲":"🔴")+
+      " <b>"+x.cat+"</b><br><small>"+
+      (x.note||"")+" | 👛 "+(x.wallet||"كاش")+
+      " | "+x.date+'</small></span><span><b>'+
+      (x.type==="income"?"+":"-")+" "+money(x.amount)+
+      '</b> <button class="small danger" '+
+      'onclick="removeItem(\'item\','+x.id+')">حذف</button>'+
+      "</span></div>"
+    ).join("")||"<p>زيد أول عملية</p>";
 }
-
 checkAuth();
 </script>
 </body>
