@@ -24,6 +24,7 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 .tip{background:#fff7df;border-radius:16px;padding:17px;line-height:1.9}
 .report{white-space:pre-line;background:#eef9fa;padding:18px;border-radius:16px;line-height:1.9}
 .hidden{display:none}
+.mini{border-radius:16px;padding:16px;margin-bottom:14px}
 #authBox{position:fixed;inset:0;background:#073b4c;z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}
 .authCard{background:#fff;border-radius:24px;padding:26px;width:min(430px,100%)}
 .proBadge{background:#f4b942;color:#073b4c;padding:5px 12px;border-radius:30px;font-size:14px}
@@ -51,7 +52,7 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
  </div>
 </div>
 
-<div class="box" id="app">
+<div class="box">
 <h1>💰 مديري المالي</h1>
 
 <div class="card" style="text-align:center">
@@ -77,32 +78,57 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 
 <div class="forms">
 <div class="card">
-<h2>➕ مدخول</h2>
-<select id="incomeType">
-<option>الوظيفة</option><option>التجارة</option><option>خدمة حرة</option>
-<option>مشروع</option><option>مدخول آخر</option>
-</select>
-<input id="incomeAmount" type="number" placeholder="المبلغ بالدرهم">
-<input id="incomeNote" placeholder="ملاحظة">
-<button onclick="addMoney('income')">حفظ المدخول</button>
+<h2>➕ المدخول</h2>
+
+<div class="mini" style="background:#e9f9ee">
+<h3>💼 الوظيفة</h3>
+<input id="jobAmount" type="number" placeholder="شحال دخلتي من الوظيفة؟">
+<button onclick="addIncome('الوظيفة',jobAmount)" style="background:#159947">حفظ مدخول الوظيفة</button>
+</div>
+
+<div class="mini" style="background:#eef9fa">
+<h3>🛒 التجارة</h3>
+<input id="tradeAmount" type="number" placeholder="شحال ربحتي من التجارة؟">
+<button onclick="addIncome('التجارة',tradeAmount)">حفظ ربح التجارة</button>
+</div>
+
+<div class="mini" style="background:#fff8e6">
+<h3>💵 مدخول آخر</h3>
+<input id="otherIncomeAmount" type="number" placeholder="شحال دخلتي؟">
+<input id="otherIncomeNote" placeholder="منين جا هاد المدخول؟">
+<button onclick="addIncome(otherIncomeNote.value||'مدخول آخر',otherIncomeAmount)" style="background:#e08a00">حفظ المدخول</button>
+</div>
 </div>
 
 <div class="card">
-<h2>➖ مصروف / ادخار / صدقة</h2>
-<select id="moneyType">
-<option value="expense">مصروف</option>
-<option value="saving">ادخار</option>
-<option value="charity">صدقة 🤲</option>
-</select>
+<h2>💸 الفلوس اللي كتخرج</h2>
+
+<div class="mini" style="background:#fff1f1">
+<h3>🔴 مصروف</h3>
 <select id="category">
 <option>الكراء</option><option>الماكلة</option><option>النقل</option>
 <option>الهاتف والإنترنت</option><option>الماء والكهرباء</option>
 <option>الصحة</option><option>الملابس</option>
 <option>التجارة والمشروع</option><option>الترفيه</option><option>أخرى</option>
 </select>
-<input id="expenseAmount" type="number" placeholder="المبلغ بالدرهم">
+<input id="expenseAmount" type="number" placeholder="شحال صرفتي؟ مثال: 200">
 <input id="expenseNote" placeholder="ملاحظة">
-<button onclick="addMoney(moneyType.value)">حفظ</button>
+<button onclick="addSeparate('expense')" style="background:#d93b3b">حفظ المصروف</button>
+</div>
+
+<div class="mini" style="background:#fff8e6">
+<h3>🟡 ادخار</h3>
+<input id="savingAmount" type="number" placeholder="شحال خزنتي؟ مثال: 500">
+<input id="savingNote" placeholder="ملاحظة">
+<button onclick="addSeparate('saving')" style="background:#e08a00">حفظ الادخار</button>
+</div>
+
+<div class="mini" style="background:#e9f9ee">
+<h3>🤲 صدقة</h3>
+<input id="charityAmount" type="number" placeholder="شحال عطيتي صدقة؟ مثال: 50">
+<input id="charityNote" placeholder="ملاحظة اختيارية">
+<button onclick="addSeparate('charity')" style="background:#159947">حفظ الصدقة</button>
+</div>
 </div>
 </div>
 
@@ -150,7 +176,7 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 </div>
 </div>
 
-<div class="card" id="proCard">
+<div class="card">
 <h2>🚀 مشروعي الحر <span class="proBadge">PRO</span></h2>
 <div id="proLock">
 <p>هاد القسم خاص غير بالناس اللي خلصو.</p>
@@ -195,9 +221,7 @@ let currentUser=localStorage.getItem("currentFinanceUser");
 let data=null,reportText="";
 const money=n=>Math.round(n).toLocaleString("fr-FR")+" درهم";
 
-function emptyData(){
- return {items:[],debts:[],bills:[],goal:0,dream:null};
-}
+function emptyData(){return{items:[],debts:[],bills:[],goal:0,dream:null};}
 function save(){
  if(currentUser&&users[currentUser]){
   users[currentUser].data=data;
@@ -208,7 +232,7 @@ function register(){
  const name=authName.value.trim(),email=authEmail.value.trim().toLowerCase(),pass=authPass.value;
  if(!name||!email||pass.length<4){authMsg.textContent="عمر المعلومات وكلمة سر من 4 حروف على الأقل";return;}
  if(users[email]){authMsg.textContent="الحساب موجود، دير دخول";return;}
- users[email]={name,pass,pro:false,data:emptyData()};
+ users[email]={name:name,pass:pass,pro:false,data:emptyData()};
  currentUser=email;data=users[email].data;
  localStorage.setItem("currentFinanceUser",email);save();checkAuth();
 }
@@ -237,18 +261,22 @@ function activatePro(){
   users[currentUser].pro=true;save();alert("تم تفعيل Pro ✅");checkAuth();
  }else alert("كود التفعيل غلط");
 }
-function addMoney(type){
+function addIncome(cat,input){
+ const amount=+input.value;
+ if(amount<=0)return alert("دخل المبلغ هو الأول");
+ data.items.unshift({id:Date.now(),type:"income",amount:amount,cat:cat,note:"",date:new Date().toLocaleDateString("fr-FR")});
+ input.value="";otherIncomeNote.value="";
+ save();render();alert("تم حفظ المدخول ✅");
+}
+function addSeparate(type){
  let amount,cat,note;
- if(type==="income"){amount=+incomeAmount.value;cat=incomeType.value;note=incomeNote.value;}
- else{
-  amount=+expenseAmount.value;
-  cat=type==="saving"?"الادخار":type==="charity"?"الصدقة 🤲":category.value;
-  note=expenseNote.value;
- }
- if(amount<=0)return alert("دخل مبلغ صحيح");
- data.items.unshift({id:Date.now(),type,amount,cat,note,date:new Date().toLocaleDateString("fr-FR")});
- incomeAmount.value=incomeNote.value=expenseAmount.value=expenseNote.value="";
- save();render();
+ if(type==="expense"){amount=+expenseAmount.value;cat=category.value;note=expenseNote.value;}
+ if(type==="saving"){amount=+savingAmount.value;cat="الادخار";note=savingNote.value;}
+ if(type==="charity"){amount=+charityAmount.value;cat="الصدقة 🤲";note=charityNote.value;}
+ if(amount<=0)return alert("دخل المبلغ هو الأول");
+ data.items.unshift({id:Date.now(),type:type,amount:amount,cat:cat,note:note,date:new Date().toLocaleDateString("fr-FR")});
+ expenseAmount.value=expenseNote.value=savingAmount.value=savingNote.value=charityAmount.value=charityNote.value="";
+ save();render();alert("تم الحفظ ✅");
 }
 function saveGoal(){data.goal=+goal.value||0;save();render();}
 function saveDream(){
@@ -261,7 +289,7 @@ function addToDream(){
  const amount=+dreamAdd.value;
  if(amount<=0)return alert("دخل مبلغ صحيح");
  data.dream.saved+=amount;dreamAdd.value="";
- data.items.unshift({id:Date.now(),type:"saving",amount,cat:"هدف: "+data.dream.name,note:"تجميع للهدف",date:new Date().toLocaleDateString("fr-FR")});
+ data.items.unshift({id:Date.now(),type:"saving",amount:amount,cat:"هدف: "+data.dream.name,note:"تجميع للهدف",date:new Date().toLocaleDateString("fr-FR")});
  save();render();
 }
 function addDebt(){
@@ -273,7 +301,7 @@ function payDebt(id){
  const d=data.debts.find(x=>x.id===id),amount=+prompt("شحال تخلص؟");
  if(amount>0){
   d.paid=Math.min(d.amount,d.paid+amount);
-  if(d.type==="mine")data.items.unshift({id:Date.now(),type:"expense",amount,cat:"تسديد دين",note:d.name,date:new Date().toLocaleDateString("fr-FR")});
+  if(d.type==="mine")data.items.unshift({id:Date.now(),type:"expense",amount:amount,cat:"تسديد دين",note:d.name,date:new Date().toLocaleDateString("fr-FR")});
   save();render();
  }
 }
