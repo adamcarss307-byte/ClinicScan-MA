@@ -23,41 +23,38 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf3f4}
 .tip{background:#fff7df;border-radius:16px;padding:17px;line-height:1.9}
 .report{white-space:pre-line;background:#eef9fa;padding:18px;border-radius:16px;line-height:1.9}
-.hidden{display:none}
-.mini{border-radius:16px;padding:16px;margin-bottom:14px}
+.hidden{display:none}.mini{border-radius:16px;padding:16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;text-align:center;min-width:650px}
+th{background:#0e7c86;color:#fff;padding:12px}
+td{padding:12px;border-bottom:1px solid #edf3f4}
 #authBox{position:fixed;inset:0;background:#073b4c;z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}
 .authCard{background:#fff;border-radius:24px;padding:26px;width:min(430px,100%)}
 .proBadge{background:#f4b942;color:#073b4c;padding:5px 12px;border-radius:30px;font-size:14px}
 @media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.forms{grid-template-columns:1fr}}
-@media print{
- body{background:#fff}body *{visibility:hidden}
- #reportCard,#reportCard *{visibility:visible}
- #reportCard{position:absolute;top:0;right:0;left:0;box-shadow:none}
- button{display:none}
-}
+@media print{body{background:#fff}body *{visibility:hidden}#reportCard,#reportCard *{visibility:visible}#reportCard{position:absolute;top:0;right:0;left:0;box-shadow:none}button{display:none}}
 </style>
 </head>
 <body>
 
 <div id="authBox">
- <div class="authCard">
-  <h1>💰 مديري المالي</h1>
-  <p style="text-align:center">دخل لحسابك أو صايب حساب جديد</p>
-  <input id="authName" placeholder="الاسم">
-  <input id="authEmail" type="email" placeholder="البريد الإلكتروني">
-  <input id="authPass" type="password" placeholder="كلمة السر">
-  <button onclick="login()">دخول</button>
-  <button onclick="register()" style="background:#f4b942;color:#073b4c">صايب حساب جديد</button>
-  <p id="authMsg" style="text-align:center;color:#d93b3b"></p>
- </div>
+<div class="authCard">
+<h1>💰 مديري المالي</h1>
+<p style="text-align:center">دخل لحسابك أو صايب حساب جديد</p>
+<input id="authName" placeholder="الاسم">
+<input id="authEmail" type="email" placeholder="البريد الإلكتروني">
+<input id="authPass" type="password" placeholder="كلمة السر">
+<button onclick="login()">دخول</button>
+<button onclick="register()" style="background:#f4b942;color:#073b4c">صايب حساب جديد</button>
+<p id="authMsg" style="text-align:center;color:#d93b3b"></p>
+</div>
 </div>
 
 <div class="box">
 <h1>💰 مديري المالي</h1>
 
 <div class="card" style="text-align:center">
- مرحبا <b id="userName"></b> <span id="userPlan"></span>
- <button onclick="logout()" style="background:#d93b3b">تسجيل الخروج</button>
+مرحبا <b id="userName"></b> <span id="userPlan"></span>
+<button onclick="logout()" style="background:#d93b3b">تسجيل الخروج</button>
 </div>
 
 <div class="grid">
@@ -76,22 +73,31 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 <div class="tip" id="advice"></div>
 </div>
 
+<div class="card">
+<h2>🛡️ التحكم في المال والتنبيه</h2>
+<label>رقم واتساب ديالك</label>
+<input id="alertPhone" placeholder="2126XXXXXXXX">
+<label>أقصى مصروف في الشهر</label>
+<input id="monthlyLimit" type="number" placeholder="مثال: 3000">
+<label>أقصى مصروف في النهار</label>
+<input id="dailyLimit" type="number" placeholder="مثال: 100">
+<button onclick="saveLimits()">حفظ حدود المصاريف</button>
+<div class="tip" id="moneyPlan" style="margin-top:15px"></div>
+</div>
+
 <div class="forms">
 <div class="card">
 <h2>➕ المدخول</h2>
-
 <div class="mini" style="background:#e9f9ee">
 <h3>💼 الوظيفة</h3>
 <input id="jobAmount" type="number" placeholder="شحال دخلتي من الوظيفة؟">
 <button onclick="addIncome('الوظيفة',jobAmount)" style="background:#159947">حفظ مدخول الوظيفة</button>
 </div>
-
 <div class="mini" style="background:#eef9fa">
 <h3>🛒 التجارة</h3>
 <input id="tradeAmount" type="number" placeholder="شحال ربحتي من التجارة؟">
 <button onclick="addIncome('التجارة',tradeAmount)">حفظ ربح التجارة</button>
 </div>
-
 <div class="mini" style="background:#fff8e6">
 <h3>💵 مدخول آخر</h3>
 <input id="otherIncomeAmount" type="number" placeholder="شحال دخلتي؟">
@@ -102,7 +108,6 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 
 <div class="card">
 <h2>💸 الفلوس اللي كتخرج</h2>
-
 <div class="mini" style="background:#fff1f1">
 <h3>🔴 مصروف</h3>
 <select id="category">
@@ -111,21 +116,19 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 <option>الصحة</option><option>الملابس</option>
 <option>التجارة والمشروع</option><option>الترفيه</option><option>أخرى</option>
 </select>
-<input id="expenseAmount" type="number" placeholder="شحال صرفتي؟ مثال: 200">
+<input id="expenseAmount" type="number" placeholder="شحال صرفتي؟">
 <input id="expenseNote" placeholder="ملاحظة">
 <button onclick="addSeparate('expense')" style="background:#d93b3b">حفظ المصروف</button>
 </div>
-
 <div class="mini" style="background:#fff8e6">
 <h3>🟡 ادخار</h3>
-<input id="savingAmount" type="number" placeholder="شحال خزنتي؟ مثال: 500">
+<input id="savingAmount" type="number" placeholder="شحال خزنتي؟">
 <input id="savingNote" placeholder="ملاحظة">
 <button onclick="addSeparate('saving')" style="background:#e08a00">حفظ الادخار</button>
 </div>
-
 <div class="mini" style="background:#e9f9ee">
 <h3>🤲 صدقة</h3>
-<input id="charityAmount" type="number" placeholder="شحال عطيتي صدقة؟ مثال: 50">
+<input id="charityAmount" type="number" placeholder="شحال عطيتي صدقة؟">
 <input id="charityNote" placeholder="ملاحظة اختيارية">
 <button onclick="addSeparate('charity')" style="background:#159947">حفظ الصدقة</button>
 </div>
@@ -186,7 +189,6 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 <input id="proCode" placeholder="دخل كود التفعيل">
 <button onclick="activatePro()">تفعيل Pro</button>
 </div>
-
 <div id="proContent" class="hidden">
 <input id="projectBudget" type="number" placeholder="ميزانية البداية بالدرهم">
 <input id="projectSkill" placeholder="شنو كتعرف تدير؟">
@@ -200,6 +202,19 @@ button{width:100%;padding:14px;border:0;border-radius:13px;background:#0e7c86;co
 <div class="card">
 <h2>📊 فين كتمشي فلوسك؟</h2>
 <div id="categories"></div>
+</div>
+
+<div class="card">
+<h2>📅 إحصائيات كل نهار</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr>
+<th>النهار</th><th>المدخول</th><th>المصاريف</th>
+<th>الادخار</th><th>الصدقة</th><th>النتيجة</th>
+</tr></thead>
+<tbody id="dailyStats"></tbody>
+</table>
+</div>
 </div>
 
 <div class="card" id="reportCard">
@@ -221,7 +236,10 @@ let currentUser=localStorage.getItem("currentFinanceUser");
 let data=null,reportText="";
 const money=n=>Math.round(n).toLocaleString("fr-FR")+" درهم";
 
-function emptyData(){return{items:[],debts:[],bills:[],goal:0,dream:null};}
+function emptyData(){
+ return{items:[],debts:[],bills:[],goal:0,dream:null,
+ alertPhone:"",monthlyLimit:0,dailyLimit:0};
+}
 function save(){
  if(currentUser&&users[currentUser]){
   users[currentUser].data=data;
@@ -232,7 +250,7 @@ function register(){
  const name=authName.value.trim(),email=authEmail.value.trim().toLowerCase(),pass=authPass.value;
  if(!name||!email||pass.length<4){authMsg.textContent="عمر المعلومات وكلمة سر من 4 حروف على الأقل";return;}
  if(users[email]){authMsg.textContent="الحساب موجود، دير دخول";return;}
- users[email]={name:name,pass:pass,pro:false,data:emptyData()};
+ users[email]={name:name,pass:pass,pro:false,data:[STRIPPED]
  currentUser=email;data=users[email].data;
  localStorage.setItem("currentFinanceUser",email);save();checkAuth();
 }
@@ -241,14 +259,14 @@ function login(){
  if(!users[email]||users[email].pass!==authPass.value){
   authMsg.textContent="الإيميل أو كلمة السر غلط";return;
  }
- currentUser=email;data=users[email].data||emptyData();
+ currentUser=email;data=Object.assign(emptyData(),users[email].data||{});
  localStorage.setItem("currentFinanceUser",email);checkAuth();
 }
 function logout(){localStorage.removeItem("currentFinanceUser");location.reload();}
 function checkAuth(){
  if(!currentUser||!users[currentUser]){authBox.style.display="flex";return;}
  authBox.style.display="none";
- data=users[currentUser].data||emptyData();
+ data=Object.assign(emptyData(),users[currentUser].data||{});
  userName.textContent=users[currentUser].name;
  userPlan.textContent=users[currentUser].pro?"👑 PRO":"مجاني";
  proLock.classList.toggle("hidden",users[currentUser].pro);
@@ -260,6 +278,45 @@ function activatePro(){
  if(proCode.value.trim()==="PRO2026"){
   users[currentUser].pro=true;save();alert("تم تفعيل Pro ✅");checkAuth();
  }else alert("كود التفعيل غلط");
+}
+function saveLimits(){
+ data.alertPhone=alertPhone.value.trim();
+ data.monthlyLimit=+monthlyLimit.value||0;
+ data.dailyLimit=+dailyLimit.value||0;
+ save();render();alert("تم حفظ حدود المصاريف ✅");
+}
+function whatsappAlert(message){
+ if(!data.alertPhone)return;
+ window.open("https://wa.me/"+data.alertPhone+"?text="+encodeURIComponent(message),"_blank");
+}
+function checkExpenseLimit(amount){
+ const sum=t=>data.items.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+ const income=sum("income"),expenses=sum("expense");
+ const remain=income-expenses-sum("saving")-sum("charity");
+ const today=new Date().toLocaleDateString("fr-FR");
+ const todayExpenses=data.items
+  .filter(x=>x.type==="expense"&&x.date===today)
+  .reduce((s,x)=>s+x.amount,0);
+
+ if(amount>remain){
+  const msg=`⚠️ تنبيه مالي\nبغيتي تصرف ${money(amount)}\nولكن باقي ليك غير ${money(remain)}\nإلا صرفتي غادي تدخل في الناقص.`;
+  alert(msg);whatsappAlert(msg);
+  return confirm("واش متأكد بغيتي تدخل في الناقص؟");
+ }
+ if(data.monthlyLimit&&expenses+amount>data.monthlyLimit){
+  const msg=`⚠️ فتي حد المصروف الشهري\nالحد: ${money(data.monthlyLimit)}\nالمصاريف غادي تولي: ${money(expenses+amount)}`;
+  alert(msg);whatsappAlert(msg);
+  return confirm("واش متأكد بغيتي تفوت الحد الشهري؟");
+ }
+ if(data.dailyLimit&&todayExpenses+amount>data.dailyLimit){
+  const msg=`⚠️ فتي حد المصروف اليومي\nالحد: ${money(data.dailyLimit)}\nمصروف اليوم غادي يولي: ${money(todayExpenses+amount)}`;
+  alert(msg);whatsappAlert(msg);
+  return confirm("واش متأكد بغيتي تفوت حد اليوم؟");
+ }
+ if(data.monthlyLimit&&expenses+amount>=data.monthlyLimit*.8){
+  alert("🟠 وصلتي لـ80% من حد المصروف الشهري");
+ }
+ return true;
 }
 function addIncome(cat,input){
  const amount=+input.value;
@@ -274,6 +331,7 @@ function addSeparate(type){
  if(type==="saving"){amount=+savingAmount.value;cat="الادخار";note=savingNote.value;}
  if(type==="charity"){amount=+charityAmount.value;cat="الصدقة 🤲";note=charityNote.value;}
  if(amount<=0)return alert("دخل المبلغ هو الأول");
+ if(type==="expense"&&!checkExpenseLimit(amount))return;
  data.items.unshift({id:Date.now(),type:type,amount:amount,cat:cat,note:note,date:new Date().toLocaleDateString("fr-FR")});
  expenseAmount.value=expenseNote.value=savingAmount.value=savingNote.value=charityAmount.value=charityNote.value="";
  save();render();alert("تم الحفظ ✅");
@@ -364,6 +422,19 @@ function render(){
  savings===0?"🟡 ما زال ما ادخرتي والو هاد الشهر.":
  "🟢 وضعيتك مزيانة، راقب مصروف النهار.";
 
+ alertPhone.value=data.alertPhone||"";
+ monthlyLimit.value=data.monthlyLimit||"";
+ dailyLimit.value=data.dailyLimit||"";
+ moneyPlan.innerHTML=income?`
+ <b>طريقة تقسيم مدخولك:</b><br>
+ 🏠 الضروريات 50%: <b>${money(income*.5)}</b><br>
+ 🛍️ الرغبات 20%: <b>${money(income*.2)}</b><br>
+ 🟡 الادخار والهدف 20%: <b>${money(income*.2)}</b><br>
+ 🤲 الصدقة 5%: <b>${money(income*.05)}</b><br>
+ 🛡️ الطوارئ والديون 5%: <b>${money(income*.05)}</b><br>
+ القاعدة: قسم المدخول نهار يدخل، قبل ما تبدا تصرف.
+ `:"دخل المدخول هو الأول باش نقسمو ليك الفلوس.";
+
  const gp=data.goal?Math.min(savings/data.goal*100,100):0;
  goalFill.style.width=gp+"%";
  goalText.textContent=data.goal?`ادخرتي ${money(savings)} من ${money(data.goal)} (${Math.round(gp)}%)`:"دخل هدف الادخار";
@@ -404,6 +475,23 @@ function render(){
  <span>${b.paid?"":`<button class="small" onclick="payBill(${b.id})">تخلصات</button>`}
  <button class="small danger" onclick="remove('bill',${b.id})">حذف</button></span></div>`).join("")||"<p>ما كاينة حتى فاتورة</p>";
 
+ const days={};
+ data.items.forEach(x=>{
+  if(!days[x.date])days[x.date]={income:0,expense:0,saving:0,charity:0};
+  days[x.date][x.type]+=x.amount;
+ });
+ dailyStats.innerHTML=Object.entries(days)
+ .sort((a,b)=>new Date(b[0].split("/").reverse().join("-"))-new Date(a[0].split("/").reverse().join("-")))
+ .map(([date,d])=>{
+  const result=d.income-d.expense-d.saving-d.charity;
+  return`<tr><td><b>${date}</b></td>
+  <td class="green">${money(d.income)}</td>
+  <td class="red">${money(d.expense)}</td>
+  <td class="gold">${money(d.saving)}</td>
+  <td class="green">${money(d.charity)}</td>
+  <td class="${result>=0?"green":"red"}"><b>${money(result)}</b></td></tr>`;
+ }).join("")||`<tr><td colspan="6">ما كاينة حتى عملية</td></tr>`;
+
  const forecast=remain-(expenses/now.getDate()*left);
  reportText=`📄 تقرير الشهر
 المدخول: ${money(income)}
@@ -411,6 +499,7 @@ function render(){
 الادخار: ${money(savings)}
 الصدقة: ${money(charity)}
 اللي بقى: ${money(remain)}
+حد المصروف الشهري: ${data.monthlyLimit?money(data.monthlyLimit):"غير محدد"}
 فواتير ما تخلصاتش: ${money(unpaid)}
 ديون خاصك تخلصها: ${money(myDebts)}
 فلوس عند الناس: ${money(owed)}
